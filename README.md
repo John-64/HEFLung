@@ -1,2 +1,2 @@
-# Homomorphic-encryption
+# Homomorphic encryption
 Thesis
