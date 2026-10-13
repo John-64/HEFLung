@@ -7,7 +7,7 @@ Thesis
 
 
 ## Instruction to run the project
-...
+Use [this](https://openfhe-development.readthedocs.io/en/latest/sphinx_rsts/intro/installation/installation.html) guide to install OpenFHE.
 
 ## Screenshots
 ...
