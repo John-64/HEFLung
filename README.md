@@ -15,7 +15,7 @@ Thesis
 
 ## Info and credits
 This project was carried out for my Master's degree in Computer Science at the University of Salerno.
-- [PhysioNet: MIMIC-IV Clinical Database Demo v2.2]([https://www.kaggle.com/datasets/montassarba/mimic-iv-clinical-database-demo-2-2](https://physionet.org/content/mimic-iv-demo/2.2/))
+- [PhysioNet: MIMIC-IV Clinical Database Demo v2.2](https://physionet.org/content/mimic-iv-demo/2.2/)
 
 ## Contribution
 If you'd like to contribute, please follow these steps:
