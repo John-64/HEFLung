@@ -1,0 +1,256 @@
+{
+  "description": "Transizioni tra controlli ventilatori consecutivi (c, s_{k-1}, s_k, a_k, a_{k+1}, dt) -> s_{k+1}, MIMIC-IV",
+  "id_columns": [
+    "subject_id",
+    "stay_id",
+    "seq_id",
+    "t",
+    "split"
+  ],
+  "context": [
+    "age",
+    "is_male",
+    "weight_kg",
+    "pbw_kg"
+  ],
+  "time": [
+    "hours_from_icu_admission",
+    "gap_h",
+    "lag_gap_h",
+    "has_lag"
+  ],
+  "previous_state": [
+    "pip_lag",
+    "paw_mean_lag",
+    "minute_volume_lag",
+    "vt_obs_lag",
+    "pplat_lag"
+  ],
+  "previous_actions": [
+    "peep_prev",
+    "vt_prev",
+    "rr_set_prev"
+  ],
+  "actions": [
+    "peep",
+    "vt",
+    "rr_set"
+  ],
+  "state": [
+    "pip",
+    "paw_mean",
+    "minute_volume",
+    "vt_obs",
+    "pplat"
+  ],
+  "derived": [
+    "cdyn",
+    "rr_eff"
+  ],
+  "features": [
+    "age",
+    "is_male",
+    "weight_kg",
+    "pbw_kg",
+    "hours_from_icu_admission",
+    "gap_h",
+    "lag_gap_h",
+    "has_lag",
+    "pip_lag",
+    "paw_mean_lag",
+    "minute_volume_lag",
+    "vt_obs_lag",
+    "pplat_lag",
+    "peep_prev",
+    "vt_prev",
+    "rr_set_prev",
+    "peep",
+    "vt",
+    "rr_set",
+    "pip",
+    "paw_mean",
+    "minute_volume",
+    "vt_obs",
+    "pplat",
+    "cdyn",
+    "rr_eff"
+  ],
+  "targets": [
+    "next_pip",
+    "next_paw_mean",
+    "next_minute_volume",
+    "next_vt_obs",
+    "next_pplat"
+  ],
+  "units": {
+    "age": "years",
+    "is_male": "0/1",
+    "weight_kg": "kg",
+    "pbw_kg": "kg",
+    "hours_from_icu_admission": "h",
+    "gap_h": "h",
+    "lag_gap_h": "h",
+    "has_lag": "0/1",
+    "pip_lag": "cmH2O",
+    "paw_mean_lag": "cmH2O",
+    "minute_volume_lag": "L/min",
+    "vt_obs_lag": "mL",
+    "pplat_lag": "cmH2O",
+    "peep_prev": "cmH2O",
+    "vt_prev": "mL",
+    "rr_set_prev": "breaths/min",
+    "peep": "cmH2O",
+    "vt": "mL",
+    "rr_set": "breaths/min",
+    "pip": "cmH2O",
+    "paw_mean": "cmH2O",
+    "minute_volume": "L/min",
+    "vt_obs": "mL",
+    "pplat": "cmH2O",
+    "cdyn": "mL/cmH2O",
+    "rr_eff": "breaths/min",
+    "next_pip": "cmH2O",
+    "next_paw_mean": "cmH2O",
+    "next_minute_volume": "L/min",
+    "next_vt_obs": "mL",
+    "next_pplat": "cmH2O"
+  },
+  "normalization": {
+    "method": "z-score",
+    "fitted_on": "training set",
+    "unchanged": [
+      "is_male",
+      "has_lag"
+    ],
+    "clip_z": 5.0,
+    "clip_applies_to": "ingressi, non target",
+    "columns": {
+      "age": {
+        "mean": 63.31840896606445,
+        "std": 12.68653392791748
+      },
+      "weight_kg": {
+        "mean": 82.02289581298828,
+        "std": 25.584056854248047
+      },
+      "pbw_kg": {
+        "mean": 66.25586700439453,
+        "std": 13.342144012451172
+      },
+      "hours_from_icu_admission": {
+        "mean": 118.86350884466557,
+        "std": 139.55812338570385
+      },
+      "gap_h": {
+        "mean": 3.779850746268657,
+        "std": 1.0104531600836595
+      },
+      "lag_gap_h": {
+        "mean": 2.9328358208955225,
+        "std": 1.8504548318121996
+      },
+      "pip_lag": {
+        "mean": 24.114427860696516,
+        "std": 4.548828508090834
+      },
+      "paw_mean_lag": {
+        "mean": 12.788557213930348,
+        "std": 3.3195208099905287
+      },
+      "minute_volume_lag": {
+        "mean": 9.14820895522388,
+        "std": 2.164408874524267
+      },
+      "vt_obs_lag": {
+        "mean": 462.76616915422886,
+        "std": 94.64766267452801
+      },
+      "pplat_lag": {
+        "mean": 20.012437810945272,
+        "std": 4.350367171557269
+      },
+      "peep_prev": {
+        "mean": 8.621890547263682,
+        "std": 3.3190839712125713
+      },
+      "vt_prev": {
+        "mean": 445.6998507462686,
+        "std": 62.07204864895002
+      },
+      "rr_set_prev": {
+        "mean": 18.83582089552239,
+        "std": 3.362723665090726
+      },
+      "peep": {
+        "mean": 8.73134328358209,
+        "std": 3.2737536081029606
+      },
+      "vt": {
+        "mean": 444.5596019900497,
+        "std": 62.85921033421276
+      },
+      "rr_set": {
+        "mean": 18.91044776119403,
+        "std": 3.423731925619684
+      },
+      "pip": {
+        "mean": 24.213930348258707,
+        "std": 4.643167558372668
+      },
+      "paw_mean": {
+        "mean": 12.831343283582092,
+        "std": 3.4229172772018863
+      },
+      "minute_volume": {
+        "mean": 9.119353233830847,
+        "std": 2.2328728310412105
+      },
+      "vt_obs": {
+        "mean": 464.23880597014926,
+        "std": 95.55005330488918
+      },
+      "pplat": {
+        "mean": 20.111442786069652,
+        "std": 4.327345422769044
+      },
+      "cdyn": {
+        "mean": 31.91007610958393,
+        "std": 11.672282591371657
+      },
+      "rr_eff": {
+        "mean": 19.869025394364506,
+        "std": 4.4798367639011865
+      },
+      "next_pip": {
+        "mean": 24.139303482587064,
+        "std": 4.791711334422999
+      },
+      "next_paw_mean": {
+        "mean": 12.85721393034826,
+        "std": 3.4896504408042075
+      },
+      "next_minute_volume": {
+        "mean": 9.14129353233831,
+        "std": 2.2801542312764638
+      },
+      "next_vt_obs": {
+        "mean": 465.9154228855721,
+        "std": 99.30134848502952
+      },
+      "next_pplat": {
+        "mean": 20.197014925373132,
+        "std": 4.295659558761161
+      }
+    }
+  },
+  "notes": {
+    "features_targets": "sempre presenti, mai imputati",
+    "cdyn": "clip(vt_obs / maximum(pip - peep_prev, 2.0), 5.0, 150.0); nella simulazione va ricalcolato dallo stato predetto",
+    "rr_eff": "clip(minute_volume * 1000.0 / vt_obs, 4.0, 50.0); nella simulazione va ricalcolato dallo stato predetto",
+    "lag": "stato del controllo precedente dello stesso ricovero, se registrato entro 6 ore; altrimenti uguale allo stato corrente, con lag_gap_h = 0 e has_lag = 0",
+    "gap_h": "ore tra i due controlli consecutivi, tra 0.5 e 6.0",
+    "popolazione": "solo controlli in modalità ventilatoria volumetrica: (S)CMV, APV (cmv), CMV, CMV/ASSIST, CMV/ASSIST/AutoFlow, CMV/AutoFlow, PRVC/AC, VOL/AC",
+    "pbw_kg": "peso corporeo ideale ARDSNet: 50 (uomini) o 45.5 (donne) + 0.91 * (altezza_cm - 152.4)",
+    "driving_pressure": "pplat - peep, se pplat fa parte dello stato"
+  }
+}
