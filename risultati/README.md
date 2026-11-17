@@ -1,5 +1,5 @@
-# Risultati sperimentali
+# Experimental results
 
-Copiare qui da `MyDrive/federated_ckks/`: `test_results.csv`, `ckks_costs.csv`, `histories.json`, `config.json`, `inference_accuracy.csv`, `inference_summary.csv`, `inference_batches.csv`.
+Optional files produced by `federated_learning.ipynb` and `inference.ipynb`, shown in the Notebook and Privacy pages: `test_results.csv`, `histories.json`, `ckks_costs.csv`, `config.json`, `inference_accuracy.csv`, `inference_summary.csv`, `inference_batches.csv`.
 
-`client_partition.csv` contiene identificativi di pazienti MIMIC-IV: se presente, l'app ne legge solo i conteggi per ospedale, e il file non va mai pubblicato.
+`client_partition.csv` contains MIMIC-IV patient identifiers: the platform reads only the counts per hospital, and the file must never be published.
