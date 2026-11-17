@@ -1,8 +1,12 @@
 # HEFLung: A Privacy-Preserving Digital Twin via Homomorphic Encryption & Federated Learning
-HEFLung is the demonstration platform of the MSc thesis *Homomorphic Encryption & Medical Digital Twin*. The Digital Twin predicts how the respiratory state of a mechanically ventilated patient evolves when the ventilator settings change. The model is trained with federated learning, and inference runs only on data encrypted with CKKS: the hospital encrypts the patient state, the model provider computes the prediction on the ciphertexts without being able to read it, and the hospital decrypts the result.
+HEFLung is the demonstration platform of the MSc thesis *Homomorphic Encryption & Medical Digital Twin*. The Digital Twin predicts how the respiratory state of a mechanically ventilated patient evolves when the ventilator settings change.
+
+<p align="center"> <img src="web/public/favicon.svg" alt="HEFLung logo" width="110"> </p>
+
+The model is trained with federated learning, and inference runs only on data encrypted with CKKS: the hospital encrypts the patient state, the model provider computes the prediction on the ciphertexts without being able to read it, and the hospital decrypts the result.
 
 <p align="center">
-    <img src="images/DigitalTwinCalcolato.png" alt="Digital Twin with the encrypted prediction" width="900">
+    <img src="images/DigitalTwinCalcolato.png" alt="Digital Twin with the encrypted prediction" width="90%">
 </p>
 
 <p align="center">
@@ -64,32 +68,26 @@ pytest --slow     # also the encrypted forward of the full model (about 2 minute
 
 **Patient.** Starting state of the patient: demographic data, last respiratory measurements and current ventilator settings.
 
-<p align="center">
-    <img src="images/Paziente.png" alt="Patient page" width="900">
+<p align="left">
+    <img src="images/Paziente.png" alt="Patient page" width="90%">
 </p>
 
 **Digital Twin.** Current state of the patient, the strategies to compare and the encrypted computation, before, during and after the run.
 
-<p align="center">
-    <img src="images/DigitalTwinSenzaCalcolo.png" alt="Digital Twin before the encrypted computation" width="900">
-</p>
-<p align="center">
-    <img src="images/DigitalTwinDuranteCalcolo.png" alt="Digital Twin during the encrypted computation" width="900">
-</p>
-
-**Privacy.** Federated training across simulated hospitals, the encrypted inference protocol and what the server actually receives.
-
-<p align="center">
-    <img src="images/Privacy.png" alt="Privacy page: federated training" width="900">
-</p>
-<p align="center">
-    <img src="images/PrivacyServer.png" alt="Privacy page: what the server sees" width="900">
+<p align="left">
+    <img src="images/DigitalTwinSenzaCalcolo.png" alt="Digital Twin before the encrypted computation" width="90%">
 </p>
 
 **Notebook.** Test-set accuracy, validation curves and model inputs, as produced by the notebooks.
 
-<p align="center">
-    <img src="images/Notebook.png" alt="Notebook page" width="900">
+<p align="left">
+    <img src="images/Notebook.png" alt="Notebook page" width="90%">
+</p>
+
+**Privacy.** Federated training across simulated hospitals, the encrypted inference protocol and what the server actually receives.
+
+<p align="left">
+    <img src="images/Privacy.png" alt="Privacy page: federated training" width="90%">
 </p>
 
 ## Architecture
