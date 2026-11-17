@@ -1,11 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/manrope";
 
-/*
-  Satoshi (Indian Type Foundry, ITF Free Font License): uso consentito nell'applicazione,
-  non la redistribuzione. I file restano fuori dal repository (vedere web/public/fonts/satoshi/README.md);
-  se mancano, il testo ripiega su Manrope.
-*/
 @font-face {
   font-family: "Satoshi";
   src: url("/fonts/satoshi/Satoshi-Variable.woff2") format("woff2");

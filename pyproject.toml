@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "heflung"
 version = "0.1.0"
-description = "Digital Twin della ventilazione meccanica con apprendimento federato e inferenza cifrata CKKS"
+description = "HEFLung: Digital Twin of mechanical ventilation with federated learning and CKKS-encrypted inference"
 requires-python = ">=3.11,<3.14"
 dependencies = [
     "numpy>=1.26",
