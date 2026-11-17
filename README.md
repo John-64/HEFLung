@@ -1,4 +1,4 @@
-# FLuHEaDT Homomorphic Encryption & Medical Digital Twin
+# HEFLung: A Privacy-Preserving Digital Twin via Homomorphic Encryption & Federated Learning
 MSc thesis in Computer Science: a predictive digital twin of mechanical ventilation on MIMIC-IV clinical data, with inference on encrypted data using homomorphic encryption.
 
 ## Instruction
