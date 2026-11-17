@@ -1,4 +1,4 @@
-# Homomorphic Encryption & Medical Digital Twin
+# FLuHEaDT Homomorphic Encryption & Medical Digital Twin
 MSc thesis in Computer Science: a predictive digital twin of mechanical ventilation on MIMIC-IV clinical data, with inference on encrypted data using homomorphic encryption.
 
 ## Instruction
