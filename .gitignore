@@ -60,3 +60,31 @@ Backups.backupdb
 .MobileBackups.trash
 MobileBackups.trash
 tmbootpicker.efi
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+
+# Local working copies
+_to_delete/
+*.tar.gz
+
+# Derived from MIMIC-IV
+modello/*
+!modello/README.md
+risultati/*
+!risultati/README.md
+*.parquet
+client_partition.csv
+model_*.pt
+
+# Interface
+web/node_modules/
+web/dist/
+*.tsbuildinfo
+web/public/fonts/satoshi/*
+
+# Start
+.run.pid

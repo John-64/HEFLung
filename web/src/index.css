@@ -1,0 +1,180 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope";
+
+/*
+  Satoshi (Indian Type Foundry, ITF Free Font License): uso consentito nell'applicazione,
+  non la redistribuzione. I file restano fuori dal repository (vedere web/public/fonts/satoshi/README.md);
+  se mancano, il testo ripiega su Manrope.
+*/
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/satoshi/Satoshi-Variable.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/satoshi/Satoshi-VariableItalic.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: italic;
+  font-display: swap;
+}
+@import "@fontsource/atkinson-hyperlegible-mono/400.css";
+
+/*
+  Colori: ink per il testo, night per gli elementi attivi, cipher per la parte cifrata.
+*/
+@theme {
+  --font-sans: "Satoshi", "Manrope Variable", system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+
+  --color-ink: #161a16;
+  --color-ink-2: #59625a;
+  --color-ink-3: #8a928a;
+  --color-line: #d9dad8;
+  --color-line-strong: #c5ccc2;
+  --color-panel: #ffffff;
+  --color-pleura: #dcdcdb;
+
+  --color-night: #151815;
+
+  --color-cipher: #35584a;
+
+  --color-good: #2f7a3a;
+  --color-warn: #e9a21a;
+  --color-warn-ink: #7f4f00;
+  --color-warn-soft: #fbf0d6;
+  --color-critical: #c23b32;
+
+  --radius-card: 26px;
+
+  /* Schermi molto ampi: la tabella dei profili affianca l'unità a ogni valore. */
+  --breakpoint-3xl: 107.5rem;
+}
+
+@layer base {
+  /* Manina su tutto ciò che è cliccabile; i campi di testo mantengono il cursore di inserimento. */
+  a[href],
+  button:not(:disabled),
+  [role="button"],
+  [role="radio"],
+  [role="tab"],
+  [role="switch"],
+  [role="option"],
+  select,
+  summary,
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]) {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  html {
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    background: #e5e5e5;
+    min-height: 100%;
+  }
+  body {
+    min-height: 100vh;
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scheda di base dei contenuti. */
+@utility card {
+  border-radius: var(--radius-card);
+  background: linear-gradient(180deg, #eeeeed 0%, #e8e8e7 100%);
+  border: 1px solid rgb(255 255 255 / 0.75);
+  box-shadow: 0 1px 2px rgb(20 20 20 / 0.04), 0 14px 30px -20px rgb(20 20 20 / 0.25);
+}
+
+@utility card-system-state {
+  border-radius: var(--radius-card);
+  background: #f4f4f4;
+  border: 1px solid rgb(255 255 255 / 0.75);
+  box-shadow: 0 1px 2px rgb(20 20 20 / 0.04), 0 14px 30px -20px rgb(20 20 20 / 0.25);
+}
+
+/* Scheda del Digital Twin. */
+@utility card-twin {
+  border-radius: 30px;
+  background: linear-gradient(165deg, #8c9f87 0%, #a3b59d 45%, #c2d0bb 100%);
+  border: 1px solid rgb(255 255 255 / 0.4);
+  box-shadow: 0 1px 2px rgb(20 20 20 / 0.05), 0 22px 44px -24px rgb(40 60 40 / 0.6);
+}
+
+@utility card-title {
+  @apply text-[15px] font-semibold text-ink;
+}
+
+@utility pill {
+  @apply inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-normal num;
+}
+
+@utility field {
+  @apply w-full rounded-xl border border-line bg-white/80 px-2.5 py-1.5 text-right text-[14px] text-ink num transition-colors;
+  &:hover {
+    border-color: var(--color-line-strong);
+  }
+  &:focus {
+    @apply border-ink outline-none ring-3 ring-ink/10;
+  }
+  &[data-warn="true"] {
+    @apply border-warn bg-warn-soft;
+  }
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-[14px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-dark {
+  @apply btn bg-night text-white hover:bg-[#2c322c];
+}
+@utility btn-quiet {
+  @apply btn border border-line bg-white/80 text-ink-2 hover:border-line-strong hover:text-ink;
+}
+/* Pulsante del calcolo cifrato. */
+@utility btn-run {
+  @apply inline-flex items-center gap-2.5 rounded-full bg-[#ADC498] px-6 py-3 text-[15px] font-semibold text-[#1C1C1C] transition-colors duration-200 hover:bg-[#9aae87] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#ADC498];
+}
+
+@utility section-title {
+  @apply text-[20px] leading-tight font-semibold text-ink;
+}
+
+@utility bar-track {
+  @apply h-2.5 overflow-hidden rounded-full bg-[#d6d7d4];
+}
+@utility bar-fill {
+  @apply h-full rounded-full;
+  background: #1c1c1c;
+  /* La larghezza resta piena: la parte visibile è regolata da clip-path, che si anima meglio. */
+  width: 100%;
+  transition: clip-path 500ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
