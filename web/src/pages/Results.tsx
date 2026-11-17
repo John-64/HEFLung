@@ -118,8 +118,7 @@ export function ResultsPage() {
       {error && <p className="text-critical">{error}</p>}
       {res && res.available.length === 0 && (
         <div className="card px-5 py-4 text-[14.5px] text-ink-2">
-          Nessun file dei risultati trovato in <code className="font-mono break-all">{String(res.folder)}</code>. Copiare da{" "}
-          <code className="font-mono">MyDrive/federated_ckks/</code> i file: {res.missing.join(", ")}.
+          Nessun file dei risultati trovato in <code className="font-mono break-all">{String(res.folder)}</code>. Copiare nella cartella i file prodotti dai notebook: {res.missing.join(", ")}.
         </div>
       )}
       {res && res.available.length > 0 && res.missing.length > 0 && (

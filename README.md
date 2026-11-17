@@ -39,8 +39,8 @@ cd web && npm install && cd ..
 
 ## Artifacts
 
-- `modello/`: content of `MyDrive/federated_ckks/app_artifacts/`, produced by the inference notebook. Required to start the platform.
-- `risultati/`: optional files shown in the Notebook and Privacy pages (`test_results.csv`, `ckks_costs.csv`, `histories.json`, `config.json`, `inference_*.csv`).
+- `model/`: artifacts exported by the inference notebook (`app_artifacts/`). Required to start the platform.
+- `results/`: optional files shown in the Notebook and Privacy pages (`test_results.csv`, `ckks_costs.csv`, `histories.json`, `config.json`, `inference_*.csv`).
 
 Both folders are excluded from the repository: the weights come from training on MIMIC-IV, and their publication is subject to the PhysioNet policy. MIMIC-IV data, `client_partition.csv` and the `model_*.pt` files must never be committed.
 
@@ -103,37 +103,31 @@ pytest --slow     # also the encrypted forward of the full model (about 2 minute
 ├── src/
 │   └── heflung/
 │       ├── artifacts.py       # Loading and validation of model artifacts
+│       ├── config.py          # Reading of config.env
 │       ├── features.py        # Feature preprocessing, derived indices and OOD detection
 │       ├── model.py           # Plaintext inference (f_theta, NumPy)
 │       ├── simulator.py       # Autoregressive multi-strategy simulation
-│       ├── labels.py          # Clinical variable labels and metadata
+│       ├── labels.py          # Clinical variable labels
 │       ├── crypto/
-│       │   ├── client.py      # CKKS encryption and decryption
-│       │   ├── evaluator.py   # Homomorphic model evaluation
-│       │   └── format.py      # Ciphertext serialization and format handling
-│       └── api/
-│           ├── server.py      # Model provider API
-│           └── hospital.py    # Hospital API
+│       │   ├── client.py      # CKKS context, encryption and decryption (hospital)
+│       │   ├── server.py      # Homomorphic model evaluation (model provider)
+│       │   └── wire.py        # Ciphertext serialization
+│       ├── server_api.py      # Model provider API
+│       └── hospital_api.py    # Hospital API
 │
-├── modello/                   # Model artifacts (not included)
-├── risultati/                 # Experimental results (not included)
-├── notebooks/                 # Research and experimental notebooks
+├── model/                     # Model artifacts (not included)
+├── results/                   # Experimental results (not included)
+├── notebooks/                 # Research notebooks
+├── dataset/                   # MIMIC-IV Clinical Database Demo v2.2
+├── processed/                 # Datasets derived from the demo
+├── references/                # Reference SQL files (mimic-code)
 ├── tests/                     # Consistency and correctness tests
-├── images/                    # Screenshots and visual assets
+├── images/                    # Screenshots
 ├── web/                       # Web interface
-│
-├── latex_report/              # LaTeX source files for the thesis report
-├── latex_reproduction/        # LaTeX source files for experimental reproduction
-│
-├── REPORT - CORROSION 1.pdf
-├── NARRATIVE - CORROSION 1.pdf
-├── PRESENTATION - CORROSION 1.pdf
 │
 ├── config.env                 # Environment configuration
 └── run.sh                     # Application startup script
 ```
-
-
 
 ## Limitations
 Research prototype, not clinically validated. The model is trained one step ahead and accumulates drift over long simulations; unobserved events (sedation, neuromuscular blockade) are not predicted; the response to the settings is learned from observational data, so settings far from those observed produce unreliable predictions. The threat model assumes an *honest-but-curious* server; the weights are not protected from the hospital.

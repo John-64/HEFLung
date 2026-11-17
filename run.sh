@@ -94,9 +94,9 @@ export HEFLUNG_SERVER_URL="http://127.0.0.1:${SERVER_PORT}"
 
 if [ -d .venv ]; then source .venv/bin/activate; fi
 
-MODEL_DIR="${HEFLUNG_MODEL_DIR:-modello}"
+MODEL_DIR="${HEFLUNG_MODEL_DIR:-model}"
 if [ ! -f "$MODEL_DIR/manifest.json" ]; then
-  echo "Artefatti del modello non trovati in $MODEL_DIR/: copiarli come indicato in modello/README.md."
+  echo "Artefatti del modello non trovati in $MODEL_DIR/: copiarli come indicato in model/README.md."
   exit 1
 fi
 

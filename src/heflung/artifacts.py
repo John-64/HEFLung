@@ -41,13 +41,13 @@ class ArtifactError(RuntimeError):
 
 
 def default_artifacts_dir() -> Path:
-    """Directory degli artefatti: ``HEFLUNG_MODEL_DIR``, altrimenti ``modello/``."""
-    return get_path("HEFLUNG_MODEL_DIR", REPO_ROOT / "modello")
+    """Directory degli artefatti: ``HEFLUNG_MODEL_DIR``, altrimenti ``model/``."""
+    return get_path("HEFLUNG_MODEL_DIR", REPO_ROOT / "model")
 
 
 def default_results_dir() -> Path:
-    """Directory dei risultati sperimentali: ``HEFLUNG_RESULTS_DIR``, altrimenti ``risultati/``."""
-    return get_path("HEFLUNG_RESULTS_DIR", REPO_ROOT / "risultati")
+    """Directory dei risultati sperimentali: ``HEFLUNG_RESULTS_DIR``, altrimenti ``results/``."""
+    return get_path("HEFLUNG_RESULTS_DIR", REPO_ROOT / "results")
 
 
 @dataclass(frozen=True)

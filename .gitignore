@@ -72,10 +72,10 @@ _to_delete/
 *.tar.gz
 
 # Derived from MIMIC-IV
-modello/*
-!modello/README.md
-risultati/*
-!risultati/README.md
+model/*
+!model/README.md
+results/*
+!results/README.md
 *.parquet
 client_partition.csv
 model_*.pt
