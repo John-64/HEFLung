@@ -14,11 +14,10 @@ const fromRecord = (r: SimRecord): Point => ({
   pip: r.pip as number, pplat: r.pplat as number, peep: r.peep as number, vt: r.vt as number, rr: r.rr_set as number,
 });
 
-// Indicatori derivati dallo stato previsto; potenza meccanica con la formula semplificata di Gattinoni (2016).
 const INDICATORS = [
-  { key: "dp", label: "Pressione di guida", unit: "cmH₂O", max: 25, ref: 15, refNote: "Amato et al., 2015",
+  { key: "dp", label: "Pressione di guida", unit: "cmH₂O", max: 25,
     value: (p: Point) => p.pplat - p.peep },
-  { key: "mp", label: "Potenza meccanica", unit: "J/min", max: 30, ref: 17, refNote: "Serpa Neto et al., 2018",
+  { key: "mp", label: "Potenza meccanica", unit: "J/min", max: 30,
     value: (p: Point) => 0.098 * p.rr * (p.vt / 1000) * (p.pip - (p.pplat - p.peep) / 2) },
 ];
 
@@ -70,11 +69,10 @@ function StateBox({ meta, col, timeline, reference, stale }: {
   );
 }
 
-function Indicator({ label: name, unit: u, max, refValue, refNote, start, current, predicted }: {
-  label: string; unit: string; max: number; refValue: number; refNote: string; start: number; current: number; predicted: boolean;
+function Indicator({ label: name, unit: u, max, start, current, predicted }: {
+  label: string; unit: string; max: number; start: number; current: number; predicted: boolean;
 }) {
   const pos = (x: number) => `${Math.min(100, Math.max(0, (x / max) * 100))}%`;
-  const over = current > refValue;
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
@@ -85,12 +83,10 @@ function Indicator({ label: name, unit: u, max, refValue, refNote, start, curren
         <span className="num text-[28px] leading-none font-semibold tracking-[-0.02em] text-white">{fmt(current, undefined, 1)}</span>
         <span className="text-[14px] text-white/75">{u}</span>
       </p>
-      <div className="relative mt-3 h-2.5 rounded-full bg-white/25" role="img" aria-label={`${fmt(current, undefined, 1)} ${u}, riferimento ${refValue} ${u}`}>
-        <div className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none ${over ? "bg-warn" : "bg-white"}`}
+      <div className="relative mt-3 h-2.5 rounded-full bg-white/25" role="img" aria-label={`${fmt(current, undefined, 1)} ${u}`}>
+        <div className="absolute inset-y-0 left-0 rounded-full bg-white transition-[width] duration-500 ease-out motion-reduce:transition-none"
           style={{ width: pos(current) }} />
-        <div className="absolute -top-1.5 -bottom-1.5 w-0.5 rounded bg-ink" style={{ left: pos(refValue) }} title={`Riferimento: ${refNote}`} />
       </div>
-      <p className="mt-1.5 text-[11.5px] text-white/70">Riferimento {refValue} {u} ({refNote})</p>
     </div>
   );
 }
@@ -170,7 +166,7 @@ export function TwinCard() {
       {meta.groups.state.includes("pplat") && (
         <div className="mt-6 grid gap-x-8 gap-y-5 border-t border-white/25 pt-5 md:grid-cols-2">
           {INDICATORS.map((ind) => (
-            <Indicator key={ind.key} label={ind.label} unit={ind.unit} max={ind.max} refValue={ind.ref} refNote={ind.refNote}
+            <Indicator key={ind.key} label={ind.label} unit={ind.unit} max={ind.max}
               start={ind.value(start)} current={ind.value(last)} predicted={path.length > 0} />
           ))}
         </div>
