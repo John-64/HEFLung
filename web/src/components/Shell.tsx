@@ -65,7 +65,7 @@ export function Shell() {
           <Mark className="h-10 w-auto shrink-0" />
           <span>
             <span className="block text-[28px] leading-none font-semibold tracking-[-0.02em] text-ink">HEFLung</span>
-            <span className="mt-1 block text-[13px] leading-tight text-ink-3">Digital Twin Polmonare</span>
+            <span className="mt-1 block text-[13px] leading-tight text-ink-3">Digital Twin</span>
           </span>
         </div>
         <nav className="flex flex-col gap-2.5">
