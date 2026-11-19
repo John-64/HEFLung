@@ -1,0 +1,91 @@
+{
+  "dataset": "ventilation_transitions_demo.parquet",
+  "random_seed": 42,
+  "partition": {
+    "n_clients": 3,
+    "dirichlet_alpha": 0.5,
+    "min_patients": 2,
+    "strata": "mediana di cdyn per paziente: <= 30, 30-50, > 50 mL/cmH2O",
+    "client_sizes": [
+      56,
+      135,
+      10
+    ]
+  },
+  "model": {
+    "features": [
+      "age",
+      "is_male",
+      "weight_kg",
+      "pbw_kg",
+      "hours_from_icu_admission",
+      "gap_h",
+      "lag_gap_h",
+      "has_lag",
+      "pip_lag",
+      "paw_mean_lag",
+      "minute_volume_lag",
+      "vt_obs_lag",
+      "pplat_lag",
+      "peep_prev",
+      "vt_prev",
+      "rr_set_prev",
+      "peep",
+      "vt",
+      "rr_set",
+      "pip",
+      "paw_mean",
+      "minute_volume",
+      "vt_obs",
+      "pplat",
+      "cdyn",
+      "rr_eff"
+    ],
+    "targets": [
+      "next_pip",
+      "next_paw_mean",
+      "next_minute_volume",
+      "next_vt_obs",
+      "next_pplat"
+    ],
+    "state": [
+      "pip",
+      "paw_mean",
+      "minute_volume",
+      "vt_obs",
+      "pplat"
+    ],
+    "hidden": [
+      128,
+      128
+    ],
+    "residual": true,
+    "activations": [
+      "relu",
+      "square"
+    ],
+    "n_params": 20613
+  },
+  "training": {
+    "batch_size": 512,
+    "learning_rate": 0.001,
+    "weight_decay": 1e-05,
+    "grad_clip": 1.0,
+    "max_epochs": 200,
+    "patience": 15,
+    "max_rounds": 150,
+    "local_epochs": 2,
+    "patience_rounds": 15
+  },
+  "ckks": {
+    "library": "tenseal 0.3.18",
+    "poly_modulus_degree": 8192,
+    "coeff_mod_bit_sizes": [
+      60,
+      40,
+      60
+    ],
+    "global_scale_bits": 40,
+    "slots": 4096
+  }
+}
