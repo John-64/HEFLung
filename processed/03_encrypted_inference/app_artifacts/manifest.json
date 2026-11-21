@@ -1,0 +1,15 @@
+{
+  "created_utc": "2026-11-21T20:16:04+00:00",
+  "dataset": "MIMIC-IV demo",
+  "tenseal": "0.3.18",
+  "numpy": "2.4.6",
+  "files": [
+    "demo_patients.json",
+    "feature_ranges.json",
+    "inference_config.json",
+    "model_config.json",
+    "reference_outputs.npz",
+    "schema.json",
+    "weights.npz"
+  ]
+}

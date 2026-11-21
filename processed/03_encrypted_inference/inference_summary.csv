@@ -1,0 +1,15 @@
+,valore
+transizioni,50.0
+batch,1.0
+errore assoluto massimo (standardizzato),1.5195374712284604e-05
+errore assoluto medio (standardizzato),2.308875144575798e-06
+"cifratura del modello, una tantum (min)",1.3885354681333335
+dimensione del modello cifrato (GB),3.509141222
+tempo totale cifrato (s),53.547437431999924
+di cui valutazione server (s),52.95988127600003
+"tempo per transizione, cifrato (ms)",1070.9487486399985
+tempo totale in chiaro (s),0.00017040000000179134
+rallentamento (volte),314245.5248323768
+upload cifrato (MB),22.248851
+upload in chiaro (MB),0.0052
+download cifrato (MB),1.31146

@@ -1,5 +1,5 @@
 {
-  "dataset": "ventilation_transitions_demo.parquet",
+  "dataset": "HEFLung_demo/01_dataset_transformation/ventilation_transitions.parquet",
   "random_seed": 42,
   "partition": {
     "n_clients": 3,
@@ -56,7 +56,6 @@
       "pplat"
     ],
     "hidden": [
-      128,
       128
     ],
     "residual": true,
@@ -64,7 +63,7 @@
       "relu",
       "square"
     ],
-    "n_params": 20613
+    "n_params": 4096
   },
   "training": {
     "batch_size": 512,

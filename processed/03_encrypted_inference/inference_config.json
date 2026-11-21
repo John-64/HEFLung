@@ -1,0 +1,31 @@
+{
+  "model": "model_fedavg_ckks_square.npz",
+  "packing": "per colonne: un ingresso per cifrato, una transizione per slot",
+  "weights": "cifrati: un cifrato per parametro, con il valore replicato in tutti gli slot",
+  "residual": "calcolata dal client dopo la decifratura (s_k + f_theta(x))",
+  "ckks": {
+    "library": "tenseal 0.3.18",
+    "poly_modulus_degree": 16384,
+    "coeff_mod_bit_sizes": [
+      60,
+      40,
+      40,
+      40,
+      60
+    ],
+    "global_scale_bits": 40,
+    "slots": 8192,
+    "multiplicative_depth": 3,
+    "galois_keys": false
+  },
+  "encrypted_model": {
+    "ciphertexts": 4101,
+    "files": 133,
+    "size_gb": 3.51
+  },
+  "intermediate_max_abs": {
+    "strato lineare 1": 4.414279868420992,
+    "attivazione 1": 19.485866756746848,
+    "strato lineare 2": 1.622340283847858
+  }
+}

@@ -249,7 +249,7 @@
     "rr_eff": "clip(minute_volume * 1000.0 / vt_obs, 4.0, 50.0); nella simulazione va ricalcolato dallo stato predetto",
     "lag": "stato del controllo precedente dello stesso ricovero, se registrato entro 6 ore; altrimenti uguale allo stato corrente, con lag_gap_h = 0 e has_lag = 0",
     "gap_h": "ore tra i due controlli consecutivi, tra 0.5 e 6.0",
-    "popolazione": "solo controlli in modalità ventilatoria volumetrica: (S)CMV, APV (cmv), CMV, CMV/ASSIST, CMV/ASSIST/AutoFlow, CMV/AutoFlow, PRVC/AC, VOL/AC",
+    "popolazione": "solo controlli in modalità ventilatoria volumetrica: (S) CMV, APV (cmv), CMV, CMV/ASSIST, CMV/ASSIST/AutoFlow, CMV/AutoFlow, PRVC/AC, VOL/AC",
     "pbw_kg": "peso corporeo ideale ARDSNet: 50 (uomini) o 45.5 (donne) + 0.91 * (altezza_cm - 152.4)",
     "driving_pressure": "pplat - peep, se pplat fa parte dello stato"
   }

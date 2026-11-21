@@ -1,0 +1,57 @@
+{
+  "source_model": "model_fedavg_ckks_square.npz",
+  "features": [
+    "age",
+    "is_male",
+    "weight_kg",
+    "pbw_kg",
+    "hours_from_icu_admission",
+    "gap_h",
+    "lag_gap_h",
+    "has_lag",
+    "pip_lag",
+    "paw_mean_lag",
+    "minute_volume_lag",
+    "vt_obs_lag",
+    "pplat_lag",
+    "peep_prev",
+    "vt_prev",
+    "rr_set_prev",
+    "peep",
+    "vt",
+    "rr_set",
+    "pip",
+    "paw_mean",
+    "minute_volume",
+    "vt_obs",
+    "pplat",
+    "cdyn",
+    "rr_eff"
+  ],
+  "targets": [
+    "next_pip",
+    "next_paw_mean",
+    "next_minute_volume",
+    "next_vt_obs",
+    "next_pplat"
+  ],
+  "state": [
+    "pip",
+    "paw_mean",
+    "minute_volume",
+    "vt_obs",
+    "pplat"
+  ],
+  "state_idx": [
+    19,
+    20,
+    21,
+    22,
+    23
+  ],
+  "hidden": [
+    128
+  ],
+  "activation": "square",
+  "residual": "s_k + f_theta(x): f_theta valutata dal server, s_k sommato dal client dopo la decifratura"
+}

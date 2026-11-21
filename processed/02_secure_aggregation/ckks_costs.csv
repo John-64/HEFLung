@@ -1,0 +1,9 @@
+,relu,square
+round eseguiti,26.0,35.0
+tempo totale di simulazione (s),0.9087327609995555,1.1245751719998225
+latenza CKKS per round (s),0.011517644397617214,0.010876502523838314
+quota CKKS sul tempo di simulazione (%),67.88437255455449,70.05481346291332
+upload per client per round (MB),0.2350981923076923,0.2350722
+download per client per round (MB),0.131217,0.131217
+comunicazione totale CKKS (MB),28.572585,38.460366
+comunicazione totale in chiaro (MB),2.555904,3.44064
