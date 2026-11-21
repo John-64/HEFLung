@@ -1,4 +1,4 @@
-"""Configurazione dei test: usa gli artefatti in ``model/`` (o ``HEFLUNG_MODEL_DIR``) e li salta se mancano."""
+"""Configurazione dei test: usa gli artefatti in ``processed/03_encrypted_inference/app_artifacts`` (o ``HEFLUNG_MODEL_DIR``) e li salta se mancano."""
 
 import sys
 from pathlib import Path

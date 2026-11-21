@@ -94,9 +94,9 @@ export HEFLUNG_SERVER_URL="http://127.0.0.1:${SERVER_PORT}"
 
 if [ -d .venv ]; then source .venv/bin/activate; fi
 
-MODEL_DIR="${HEFLUNG_MODEL_DIR:-model}"
+MODEL_DIR="${HEFLUNG_MODEL_DIR:-processed/03_encrypted_inference/app_artifacts}"
 if [ ! -f "$MODEL_DIR/manifest.json" ]; then
-  echo "Model artifacts not found in $MODEL_DIR/: copy them as described in model/README.md."
+  echo "Model artifacts not found in $MODEL_DIR/: run notebook 03 and copy its app_artifacts folder there."
   exit 1
 fi
 

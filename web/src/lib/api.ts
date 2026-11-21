@@ -12,7 +12,7 @@ export type Meta = {
   groups: Record<string, string[]>;
   variables: Record<string, Variable>;
   demo_patients: Record<string, Row>;
-  model: { source_model: string; widths: number[]; n_params: number; residual?: string };
+  model: { source_model: string; widths: number[]; n_params: number; encrypted_weights?: boolean; residual?: string };
   ckks: Record<string, unknown> & {
     poly_modulus_degree: number;
     coeff_mod_bit_sizes: number[];
@@ -90,6 +90,8 @@ export type EncryptedRun = {
   steps: StepMetrics[];
   records: SimRecord[];
   server: { done: number; total: number; stage: string; elapsed_s: number | null } | null;
+  setup: { done: number; total: number } | null;
+  model: { units: number; ciphertexts: number; bytes: number; encrypt_s: number; upload_s: number } | null;
   context: { bytes: number; upload_s: number; secret_key: boolean; sha256: string; context_id: string } | null;
   error: string | null;
   elapsed_s: number;
@@ -109,8 +111,15 @@ export type AuditEntry = {
   secret_key?: boolean;
 };
 
+export type ModelStatus = {
+  state: "attesa" | "da_caricare" | "caricamento" | "incompleto" | "caricato" | "sconosciuto";
+  done: number;
+  total: number;
+};
+
 export type ServerView = {
   reachable: boolean;
+  model?: ModelStatus | null;
   url: string;
   error?: string;
   health: null | {

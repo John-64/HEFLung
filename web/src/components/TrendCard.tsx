@@ -135,7 +135,10 @@ function Chart({ meta, records, scenarios, col, height, step, maxHours }: Props 
   const range = meta.variables[col]?.range;
   const values = records.map((r) => r[col] as number);
   const lo = Math.min(...values), hi = Math.max(...values);
-  const pad = Math.max((hi - lo) * 0.25, Math.abs(hi) * 0.03, 0.5);
+  // Margine proporzionale all'escursione, con un minimo piccolo: le variazioni modeste restano visibili.
+  const pad = Math.max((hi - lo) * 0.25, 0.1);
+  const span = hi - lo + 2 * pad;
+  const tickDigits = span < 1 ? 2 : Math.abs(hi) >= 100 && span >= 5 ? 0 : 1;
   const start = data[0]?.s0;
   return (
     <div style={{ height }}>
@@ -158,7 +161,7 @@ function Chart({ meta, records, scenarios, col, height, step, maxHours }: Props 
             ticks={Array.from({ length: Math.floor(maxHours / STEP_HOURS) + 1 }, (_, k) => k * STEP_HOURS)}
             tick={{ fontSize: 11.5, fill: TICK }} tickFormatter={(h: number) => `${fmt(h, undefined, 0)} h`} />
           <YAxis domain={[lo - pad, hi + pad]} tickLine={false} axisLine={false} width={50} tick={{ fontSize: 11.5, fill: TICK }}
-            tickFormatter={(v: number) => fmt(v, col, Math.abs(hi) >= 100 ? 0 : 1)} />
+            tickFormatter={(v: number) => fmt(v, col, tickDigits)} />
           <Tooltip content={<ChartTooltip col={col} meta={meta} scenarios={scenarios} />} cursor={{ stroke: TICK, strokeDasharray: "3 3" }}
             isAnimationActive={false} />
           {!step && scenarios.length > 0 && (

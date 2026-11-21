@@ -1,7 +1,7 @@
-"""API del fornitore del modello: possiede solo i pesi e valuta f_theta sui cifrati.
+"""API del fornitore del modello: custodisce i pesi solo in forma cifrata e valuta f_theta sui cifrati.
 
 Rifiuta i contesti con chiave segreta. Il registro ``/v1/audit`` mostra ciò che il server vede:
-dimensioni, impronte e primi byte dei cifrati.
+dimensioni, impronte e primi byte dei cifrati, compresi quelli dei pesi.
 """
 
 from __future__ import annotations
@@ -17,15 +17,18 @@ from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 
-from .artifacts import load_artifacts
-from .crypto.server import HomomorphicModel, PrivateContextError, load_public_context
+from . import config
+from .artifacts import load_architecture
+from .crypto.server import EncryptedModel, ModelStore, PrivateContextError, load_public_context
 from .crypto.wire import pack_blobs, unpack_blobs
 
 PREVIEW_BYTES = 48
-MAX_CONTEXTS = 4
+MAX_CONTEXTS = 2  # ogni contesto ha il proprio modello cifrato su disco (alcuni GB)
 
-artifacts = load_artifacts()
-model = HomomorphicModel(artifacts.weights, artifacts.biases)
+# Il server legge solo l'architettura: i valori dei pesi gli arrivano cifrati dall'ospedale.
+architecture = load_architecture()
+store = ModelStore(config.get_path("HEFLUNG_SERVER_DATA", config.REPO_ROOT / ".heflung" / "server"))
+model = EncryptedModel(architecture.widths, store)
 executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="valutazione")
 lock = threading.Lock()
 contexts: OrderedDict[str, object] = OrderedDict()
@@ -78,15 +81,17 @@ def health() -> dict:
     return {
         "status": "attivo",
         "model": {
-            "source_model": artifacts.model_config.get("source_model"),
-            "widths": [model.n_inputs, *[W.shape[0] for W in model.weights]],
+            "source_model": architecture.model_config.get("source_model"),
+            "widths": list(model.widths),
             "activation": "quadratica",
-            "n_params": artifacts.n_params,
+            "weights": "cifrati",
+            "n_params": model.n_ciphertexts,
             "units_per_evaluation": model.total_units,
         },
-        "ckks": artifacts.ckks,
+        "ckks": architecture.ckks,
         "evaluations_running": running,
         "contexts_loaded": len(contexts),
+        "models": {cid: {"units": len(store.present(cid)), "expected": len(model.units)} for cid in contexts},
     }
 
 
@@ -105,9 +110,50 @@ async def register_context(request: Request) -> dict:
         contexts[context_id] = context
         contexts.move_to_end(context_id)
         while len(contexts) > MAX_CONTEXTS:
-            contexts.popitem(last=False)
+            old_id, _ = contexts.popitem(last=False)
+            store.drop(old_id)
     _log("contesto pubblico", data, context_id=context_id, secret_key=False)
     return {"context_id": context_id, "bytes": len(data), "secret_key": False}
+
+
+def _model_status(context_id: str) -> dict:
+    missing = model.missing(context_id)
+    return {"expected": len(model.units), "ciphertexts": model.n_ciphertexts,
+            "missing": [list(u) for u in missing], "complete": not missing}
+
+
+def _known_context(context_id: str) -> None:
+    if context_id not in contexts:
+        raise HTTPException(status_code=404, detail="Contesto sconosciuto: registrarlo con POST /v1/contexts")
+
+
+@app.get("/v1/contexts/{context_id}/model")
+def model_status(context_id: str) -> dict:
+    """Unità del modello cifrato ancora mancanti per il contesto: l'ospedale carica solo quelle."""
+    _known_context(context_id)
+    return _model_status(context_id)
+
+
+@app.put("/v1/contexts/{context_id}/model/{layer}/{unit}")
+async def upload_unit(context_id: str, layer: int, unit: int, request: Request) -> dict:
+    """Riceve i cifrati di un'unità (pesi degli ingressi più bias) e li scrive su disco."""
+    _known_context(context_id)
+    if not (1 <= layer <= model.n_layers and 0 <= unit < model.widths[layer]):
+        raise HTTPException(status_code=404, detail=f"Unità inesistente: strato {layer}, unità {unit}")
+    data = await request.body()
+    try:
+        blobs = unpack_blobs(data)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if len(blobs) != model.ciphertexts_per_unit(layer):
+        raise HTTPException(status_code=400, detail=f"Attesi {model.ciphertexts_per_unit(layer)} cifrati, "
+                                                    f"ricevuti {len(blobs)}")
+    store.put(context_id, layer, unit, data)
+    stored = len(store.present(context_id))
+    if stored in (1, len(model.units)):  # registro sintetico: la prima e l'ultima unità
+        _log("pesi cifrati del modello", blobs[0], context_id=context_id, ciphertexts=len(blobs),
+             total_bytes=len(data), units_stored=stored, units_expected=len(model.units))
+    return {"stored": stored, "expected": len(model.units)}
 
 
 def _run(ev: Evaluation, blobs: list[bytes]) -> None:
@@ -118,7 +164,7 @@ def _run(ev: Evaluation, blobs: list[bytes]) -> None:
 
     try:
         ev.total = model.total_cost
-        out = model.evaluate(contexts[ev.context_id], blobs, progress)
+        out = model.evaluate(contexts[ev.context_id], ev.context_id, blobs, progress)
         ev.result = pack_blobs(out)
         ev.status = "completata"
     except Exception as exc:  # noqa: BLE001
@@ -131,6 +177,9 @@ def _run(ev: Evaluation, blobs: list[bytes]) -> None:
 async def submit(request: Request, context_id: str = Query(...)) -> dict:
     if context_id not in contexts:
         raise HTTPException(status_code=404, detail="Contesto sconosciuto: registrarlo con POST /v1/contexts")
+    if model.missing(context_id):
+        raise HTTPException(status_code=409, detail="Modello cifrato non caricato per questo contesto: "
+                                                    "caricarlo con PUT /v1/contexts/{id}/model/{strato}/{unità}")
     data = await request.body()
     try:
         blobs = unpack_blobs(data)

@@ -42,7 +42,7 @@ export function PrivacyPage() {
       </Part>
 
       <Part id="inferenza" title="Inferenza cifrata"
-        intro="Per ogni previsione l'ospedale cifra lo stato del paziente e lo invia al fornitore del modello, che valuta la rete sui cifrati e restituisce un risultato che solo l'ospedale può decifrare. Il server non vede né i dati né la previsione.">
+        intro="Per ogni previsione l'ospedale cifra lo stato del paziente e lo invia al fornitore del modello, che valuta la rete sui cifrati e restituisce un risultato che solo l'ospedale può decifrare. Il server non vede né i dati, né la previsione, né i pesi, che custodisce solo cifrati.">
         <ProtocolSection />
         {table("inference_summary")}
         {table("inference_batches")}

@@ -41,6 +41,12 @@ function Parties({ meta, run, last, server }: { meta: Meta; run: EncryptedRun | 
     },
     {
       dir: "→",
+      title: "Modello cifrato",
+      detail: "un cifrato per peso e per bias, caricato una sola volta per chiave",
+      size: run?.model ? fmtBytes(run.model.bytes) : "già caricato o al primo calcolo",
+    },
+    {
+      dir: "→",
       title: `${nIn} cifrati in ingresso`,
       detail: "un ingresso standardizzato per cifrato, una transizione per slot",
       size: last ? fmtBytes(last.upload_bytes) : "dopo il calcolo",
@@ -60,6 +66,7 @@ function Parties({ meta, run, last, server }: { meta: Meta; run: EncryptedRun | 
         </p>
         <ul className="mt-3 space-y-2 text-[14px] text-ink-2">
           <li>Dati del paziente in unità fisiche</li>
+          <li>Pesi del modello, da cifrare per il server</li>
           <li className="flex items-center gap-2">
             <KeyRound size={14} className="text-ink" aria-hidden /> Chiave segreta CKKS (N = {meta.ckks.poly_modulus_degree.toLocaleString("it-IT")})
           </li>
@@ -87,9 +94,9 @@ function Parties({ meta, run, last, server }: { meta: Meta; run: EncryptedRun | 
           <Server size={17} aria-hidden /> Fornitore del modello · server
         </p>
         <ul className="mt-3 space-y-2 text-[14px] text-ink-2">
-          <li>Pesi in chiaro: {meta.model.widths.join(" → ")}</li>
+          <li>Pesi solo cifrati: {meta.model.widths.join(" → ")}</li>
           <li>Contesto pubblico, senza chiave segreta</li>
-          <li>Strati lineari come prodotti per scalare e somme; attivazioni con .square()</li>
+          <li>Strati lineari come prodotti tra cifrati e somme; attivazioni con .square()</li>
           <li className="flex items-center gap-2">
             <span className={`size-2 rounded-full ${server?.reachable ? "bg-ink" : "bg-critical"}`} aria-hidden />
             {server ? (server.reachable ? `In linea su ${server.url}` : `Non raggiungibile su ${server.url}`) : "Verifica in corso…"}

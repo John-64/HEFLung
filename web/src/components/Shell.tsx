@@ -2,6 +2,7 @@ import logoUrl from "../assets/logo.svg";
 import { NavLink, Outlet } from "react-router-dom";
 import { Activity, ArrowRight, BarChart3, ShieldCheck, UserRound } from "lucide-react";
 import { useStore } from "../lib/store";
+import type { ModelStatus } from "../lib/api";
 
 const NAV = [
   { to: "/", label: "Paziente", hint: "Stato di partenza", icon: UserRound, end: true },
@@ -23,17 +24,32 @@ const TONE_DOT: Record<Tone, string> = {
   bad: "bg-[#1C1C1C]",
 };
 
+// Modello cifrato custodito dal server: caricato una sola volta per chiave (alcuni GB).
+function modelRow(m?: ModelStatus | null): { tone: Tone; text: string } {
+  const pct = m && m.total ? Math.round((m.done / m.total) * 100) : 0;
+  switch (m?.state) {
+    case "caricato": return { tone: "good", text: "Caricato" };
+    case "caricamento": return { tone: "busy", text: `Caricamento ${pct}%` };
+    case "incompleto": return { tone: "bad", text: `Incompleto ${pct}%` };
+    case "da_caricare": return { tone: "idle", text: "Da caricare" };
+    default: return { tone: "idle", text: "Verifica in corso" };
+  }
+}
+
 // Stato del sistema, in fondo alla barra laterale.
 function SystemStatus() {
   const { meta, server, run, runActive } = useStore();
   // Verde pronto, grigio da avviare, ambra in corso, nero errore.
   const rows: { label: string; tone: Tone; text: string }[] = [
-    { label: "Server del fornitore", tone: server?.reachable ? "good" : "bad", text: server?.reachable ? "In linea" : "Non raggiungibile" },
+    { label: "Server", tone: server?.reachable ? "good" : "bad", text: server?.reachable ? "In linea" : "Non raggiungibile" },
     { label: "Chiavi CKKS", tone: meta?.client.ready ? "good" : "busy", text: meta?.client.ready ? "Pronte" : "In generazione" },
+    { label: "Modello cifrato", ...modelRow(server?.model) },
     {
       label: "Calcolo cifrato",
       tone: runActive ? "busy" : run?.status === "completata" ? "good" : run?.status === "errore" ? "bad" : "idle",
-      text: runActive ? `Intervallo ${Math.max(run!.step, 1)} di ${run!.n_steps}` : run?.status === "completata" ? "Completato" : run?.status === "errore" ? "Interrotto" : "Da avviare",
+      text: runActive && run!.phase === "cifratura e invio del modello" && run!.setup
+        ? `Modello cifrato ${Math.round((run!.setup.done / Math.max(run!.setup.total, 1)) * 100)}%`
+        : runActive ? `Intervallo ${Math.max(run!.step, 1)} di ${run!.n_steps}` : run?.status === "completata" ? "Completato" : run?.status === "errore" ? "Interrotto" : "Da avviare",
     },
   ];
   return (

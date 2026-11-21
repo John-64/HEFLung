@@ -47,7 +47,8 @@ export function EncryptedProgress({ run }: { run: EncryptedRun }) {
               : `Intervallo ${Math.max(run.step, 1)} di ${run.n_steps}`}
         </span>
         <span className="text-[13px] text-ink-2">
-          {active ? run.phase : `${run.scenarios.length} ${run.scenarios.length === 1 ? "strategia" : "strategie"} nello stesso batch`} · {fmtSeconds(run.elapsed_s)}
+          {active ? run.phase : `${run.scenarios.length} ${run.scenarios.length === 1 ? "strategia" : "strategie"} nello stesso batch`}
+          {active && run.setup && run.phase === "cifratura e invio del modello" && ` (una tantum, ${Math.round((run.setup.done / Math.max(run.setup.total, 1)) * 100)}%)`} · {fmtSeconds(run.elapsed_s)}
           {remaining !== null && ` · circa ${fmtSeconds(remaining)} rimanenti`}
         </span>
       </div>

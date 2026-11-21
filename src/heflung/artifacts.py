@@ -40,14 +40,17 @@ class ArtifactError(RuntimeError):
     """Segnala artefatti mancanti o incoerenti con la configurazione del modello."""
 
 
+PROCESSED_DIR = REPO_ROOT / "processed"
+
+
 def default_artifacts_dir() -> Path:
-    """Directory degli artefatti: ``HEFLUNG_MODEL_DIR``, altrimenti ``model/``."""
-    return get_path("HEFLUNG_MODEL_DIR", REPO_ROOT / "model")
+    """Artefatti del notebook 03: ``HEFLUNG_MODEL_DIR``, altrimenti ``processed/03_encrypted_inference/app_artifacts``."""
+    return get_path("HEFLUNG_MODEL_DIR", PROCESSED_DIR / "03_encrypted_inference" / "app_artifacts")
 
 
 def default_results_dir() -> Path:
-    """Directory dei risultati sperimentali: ``HEFLUNG_RESULTS_DIR``, altrimenti ``results/``."""
-    return get_path("HEFLUNG_RESULTS_DIR", REPO_ROOT / "results")
+    """Radice dei risultati dei notebook 02 e 03: ``HEFLUNG_RESULTS_DIR``, altrimenti ``processed/``."""
+    return get_path("HEFLUNG_RESULTS_DIR", PROCESSED_DIR)
 
 
 @dataclass(frozen=True)
@@ -106,6 +109,54 @@ def _read_json(path: Path) -> dict:
 def _require(condition: bool, message: str) -> None:
     if not condition:
         raise ArtifactError(message)
+
+
+def _check_ckks(inference_config: dict, n_layers: int) -> tuple[dict, int]:
+    """Verifica i parametri CKKS e che la profondità basti: un prodotto per strato lineare e uno per attivazione."""
+    ckks = inference_config.get("ckks", {})
+    for key in ("poly_modulus_degree", "coeff_mod_bit_sizes", "global_scale_bits"):
+        _require(key in ckks, f"inference_config.json: ckks.{key} mancante")
+    depth = len(ckks["coeff_mod_bit_sizes"]) - 2
+    required_depth = 2 * n_layers - 1
+    _require(depth >= required_depth,
+             f"Profondità moltiplicativa {depth} insufficiente per {required_depth} moltiplicazioni")
+    return ckks, depth
+
+
+@dataclass(frozen=True)
+class Architecture:
+    """Ciò che conosce il fornitore del modello: architettura e parametri CKKS, mai i valori dei pesi."""
+
+    root: Path
+    widths: tuple[int, ...]
+    model_config: dict
+    inference_config: dict
+
+    @property
+    def ckks(self) -> dict:
+        return dict(self.inference_config["ckks"])
+
+    @property
+    def n_params(self) -> int:
+        """Parametri, uno per cifrato: pesi e bias di ogni strato lineare."""
+        return int(sum((n_in + 1) * n_out for n_in, n_out in zip(self.widths[:-1], self.widths[1:])))
+
+
+def load_architecture(root: Path | str | None = None) -> Architecture:
+    """Legge solo ``model_config.json`` e ``inference_config.json``: il server non apre ``weights.npz``."""
+    root = Path(root).expanduser().resolve() if root else default_artifacts_dir()
+    _require(root.is_dir(), f"Directory degli artefatti non trovata: {root}")
+    for name in ("model_config.json", "inference_config.json"):
+        _require((root / name).is_file(), f"Artefatti mancanti in {root}: {name}")
+    model_config = _read_json(root / "model_config.json")
+    inference_config = _read_json(root / "inference_config.json")
+    for key in ("features", "targets", "hidden", "activation"):
+        _require(key in model_config, f"model_config.json: chiave mancante '{key}'")
+    _require(model_config["activation"] == "square",
+             f"Attivazione non supportata in CKKS: {model_config['activation']!r} (attesa 'square')")
+    widths = (len(model_config["features"]), *model_config["hidden"], len(model_config["targets"]))
+    _check_ckks(inference_config, len(widths) - 1)
+    return Architecture(root=root, widths=widths, model_config=model_config, inference_config=inference_config)
 
 
 def load_artifacts(root: Path | str | None = None) -> Artifacts:
@@ -170,15 +221,9 @@ def load_artifacts(root: Path | str | None = None) -> Artifacts:
                    "dettaglio": f"clip |z| <= {norm['clip_z']}"})
 
     # Parametri CKKS.
-    ckks = inference_config.get("ckks", {})
-    for key in ("poly_modulus_degree", "coeff_mod_bit_sizes", "global_scale_bits"):
-        _require(key in ckks, f"inference_config.json: ckks.{key} mancante")
-    depth = len(ckks["coeff_mod_bit_sizes"]) - 2
-    required_depth = 2 * len(weights) - 1
-    _require(depth >= required_depth,
-             f"Profondità moltiplicativa {depth} insufficiente per {required_depth} moltiplicazioni")
+    _, depth = _check_ckks(inference_config, len(weights))
     checks.append({"verifica": "profondità moltiplicativa CKKS", "esito": True,
-                   "dettaglio": f"{depth} livelli per {required_depth} moltiplicazioni"})
+                   "dettaglio": f"{depth} livelli per {2 * len(weights) - 1} moltiplicazioni"})
 
     # Uscite di riferimento.
     with np.load(root / "reference_outputs.npz") as ref:
@@ -212,13 +257,21 @@ def load_artifacts(root: Path | str | None = None) -> Artifacts:
     )
 
 
+def _locate(folder: Path, name: str) -> Path | None:
+    """Cerca il file nella cartella o nelle sue sottocartelle dirette (``02_secure_aggregation``, ``03_...``)."""
+    direct = folder / name
+    if direct.is_file():
+        return direct
+    return next((p for p in sorted(folder.glob(f"*/{name}")) if p.is_file()), None)
+
+
 def load_results(folder: Path | str | None = None) -> dict:
-    """Legge i file facoltativi dei risultati sperimentali presenti nella directory dei risultati."""
+    """Legge i file facoltativi dei risultati sperimentali presenti nella radice dei risultati."""
     folder = Path(folder) if folder else default_results_dir()
     out: dict = {"available": [], "missing": [], "folder": str(folder)}
     for name in RESULT_FILES:
-        path = folder / name
-        if not path.is_file():
+        path = _locate(folder, name)
+        if path is None:
             out["missing"].append(name)
             continue
         out["available"].append(name)
@@ -230,8 +283,8 @@ def load_results(folder: Path | str | None = None) -> dict:
                 rows = list(csv.reader(fh))
             out[key] = {"columns": rows[0] if rows else [], "rows": rows[1:]}
     # Da client_partition.csv escono solo i conteggi per client, mai i subject_id.
-    partition = folder / "client_partition.csv"
-    if partition.is_file():
+    partition = _locate(folder, "client_partition.csv")
+    if partition is not None:
         with partition.open(encoding="utf-8", newline="") as fh:
             counts = Counter(row.get("client", "") for row in csv.DictReader(fh))
         out["partition_patients"] = {k: counts[k] for k in sorted(counts, key=lambda c: (len(c), c)) if k != ""}

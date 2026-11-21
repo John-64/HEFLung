@@ -1,6 +1,7 @@
-"""API dell'ospedale: possiede dati e chiave segreta, esegue la simulazione cifrata e serve l'interfaccia.
+"""API dell'ospedale: possiede dati, pesi e chiave segreta, esegue la simulazione cifrata e serve l'interfaccia.
 
-A ogni passo la stessa previsione viene ricalcolata in chiaro, solo per riportare lo scarto introdotto da CKKS.
+Al primo utilizzo con una data chiave l'ospedale cifra i pesi del modello e li affida al server, che non li ha in
+chiaro. A ogni passo la stessa previsione viene ricalcolata in chiaro, solo per riportare lo scarto introdotto da CKKS.
 """
 
 from __future__ import annotations
@@ -40,16 +41,25 @@ plain = PlainModel(artifacts.weights, artifacts.biases)
 reference_error = float(np.abs(plain(artifacts.reference_X) - artifacts.reference_f).max())
 
 
-# Chiave segreta generata all'avvio, in background; non lascia mai questo processo.
+# Chiave segreta caricata (o generata) all'avvio, in background; resta in questa cartella e non lascia mai il processo.
+KEY_DIR = config.get_path("HEFLUNG_KEY_DIR", config.REPO_ROOT / ".heflung" / "hospital")
 _client: CKKSClient | None = None
 _client_ready = threading.Event()
 _client_error: str | None = None
 
 
+def _weights_tag() -> str:
+    """Impronta dei pesi: cambiando il modello cambia la chiave, e il server riceve il nuovo modello cifrato."""
+    h = hashlib.sha256()
+    for array in (*artifacts.weights, *artifacts.biases):
+        h.update(np.ascontiguousarray(array, dtype=np.float64).tobytes())
+    return h.hexdigest()
+
+
 def _make_client() -> None:
     global _client, _client_error
     try:
-        _client = CKKSClient(artifacts.ckks)
+        _client = CKKSClient.persistent(artifacts.ckks, KEY_DIR, _weights_tag())
     except Exception as exc:  # noqa: BLE001
         _client_error = str(exc)
     finally:
@@ -115,7 +125,7 @@ def meta() -> dict:
         "demo_patients": artifacts.demo_patients,
         "model": {"source_model": artifacts.model_config.get("source_model"),
                   "widths": [len(space.features), *artifacts.model_config["hidden"], len(space.targets)],
-                  "n_params": artifacts.n_params,
+                  "n_params": artifacts.n_params, "encrypted_weights": True,
                   "residual": artifacts.model_config.get("residual")},
         "ckks": artifacts.ckks, "packing": artifacts.inference_config.get("packing"),
         "intermediate_max_abs": artifacts.inference_config.get("intermediate_max_abs", {}),
@@ -161,6 +171,47 @@ def _ensure_context(http: httpx.Client, client: CKKSClient, run: dict, force: bo
     return _registered[fingerprint]
 
 
+def _ensure_model(http: httpx.Client, client: CKKSClient, run: dict, context_id: str) -> None:
+    """Cifra e carica sul server le unità del modello che mancano (tutte, al primo utilizzo con questa chiave)."""
+    resp = http.get(f"{SERVER_URL}/v1/contexts/{context_id}/model")
+    resp.raise_for_status()
+    status = resp.json()
+    missing = [tuple(u) for u in status["missing"]]
+    if not missing:
+        return
+    total, already = status["expected"], status["expected"] - len(missing)
+    stats = {"units": len(missing), "ciphertexts": 0, "bytes": 0, "encrypt_s": 0.0, "upload_s": 0.0}
+    run["phase"] = "cifratura e invio del modello"
+    run["setup"] = {"done": already, "total": total}
+    for layer, unit in missing:
+        values = np.append(artifacts.weights[layer - 1][unit], artifacts.biases[layer - 1][unit])
+        t0 = time.perf_counter()
+        payload = pack_blobs(client.encrypt_constants(values))
+        stats["encrypt_s"] += time.perf_counter() - t0
+        t0 = time.perf_counter()
+        resp = http.put(f"{SERVER_URL}/v1/contexts/{context_id}/model/{layer}/{unit}", content=payload,
+                        headers={"Content-Type": "application/octet-stream"})
+        resp.raise_for_status()
+        stats["upload_s"] += time.perf_counter() - t0
+        stats["ciphertexts"] += len(values)
+        stats["bytes"] += len(payload)
+        run["setup"] = {"done": run["setup"]["done"] + 1, "total": total}
+    run["model"] = stats
+
+
+def _prepare(http: httpx.Client, client: CKKSClient, run: dict, force: bool = False) -> str:
+    """Contesto pubblico registrato e modello cifrato completo sul server; restituisce l'id del contesto."""
+    context_id = _ensure_context(http, client, run, force=force)
+    try:
+        _ensure_model(http, client, run, context_id)
+    except httpx.HTTPStatusError as exc:
+        if force or exc.response.status_code != 404:  # 404: il server è stato riavviato e non conosce più il contesto
+            raise
+        context_id = _ensure_context(http, client, run, force=True)
+        _ensure_model(http, client, run, context_id)
+    return context_id
+
+
 def _execute(run_id: str, sim: Simulation) -> None:
     global _last_step_s
     run = runs[run_id]
@@ -168,7 +219,7 @@ def _execute(run_id: str, sim: Simulation) -> None:
         run["status"], run["phase"] = "in corso", "generazione delle chiavi"
         client = _client_or_fail()
         with httpx.Client(timeout=httpx.Timeout(600.0, connect=5.0)) as http:
-            context_id = _ensure_context(http, client, run)
+            context_id = _prepare(http, client, run)
             for step in range(sim.n_steps):
                 run["step"] = step + 1
                 metrics: dict = {"step": step + 1}
@@ -191,8 +242,8 @@ def _execute(run_id: str, sim: Simulation) -> None:
                 t0 = time.perf_counter()
                 resp = http.post(f"{SERVER_URL}/v1/evaluations", params={"context_id": context_id},
                                  content=payload, headers={"Content-Type": "application/octet-stream"})
-                if resp.status_code == 404:  # il server è stato riavviato: si registra di nuovo il contesto
-                    context_id = _ensure_context(http, client, run, force=True)
+                if resp.status_code in (404, 409):  # server riavviato o dati rimossi: contesto e modello di nuovo
+                    context_id = _prepare(http, client, run, force=True)
                     resp = http.post(f"{SERVER_URL}/v1/evaluations", params={"context_id": context_id},
                                      content=payload, headers={"Content-Type": "application/octet-stream"})
                 resp.raise_for_status()
@@ -260,7 +311,7 @@ def start_encrypted(body: SimulationIn) -> dict:
     run_id = uuid.uuid4().hex[:12]
     runs[run_id] = {"id": run_id, "status": "in coda", "phase": "in coda", "step": 0, "n_steps": sim.n_steps,
                     "scenarios": [s.name for s in sim.scenarios], "steps": [], "records": sim.records,
-                    "server": None, "context": None, "error": None, "started": time.time(), "finished": None,
+                    "server": None, "context": None, "setup": None, "model": None, "error": None, "started": time.time(), "finished": None,
                     "warnings": []}
     executor.submit(_execute, run_id, sim)
     return {"run_id": run_id}
@@ -276,16 +327,44 @@ def encrypted_status(run_id: str) -> dict:
 
 # Server del fornitore e risultati
 
+def _model_status() -> dict:
+    """Stato del modello cifrato sul server per la chiave dell'ospedale, mostrato nel pannello Stato.
+
+    Stati: ``attesa`` (chiave non ancora pronta), ``da_caricare``, ``caricamento`` (in corso ora),
+    ``incompleto`` (caricamento interrotto), ``caricato``, ``sconosciuto`` (server non interrogabile).
+    """
+    if not (_client_ready.is_set() and _client is not None):
+        return {"state": "attesa", "done": 0, "total": 0}
+    try:
+        with httpx.Client(timeout=15.0) as http:
+            for force in (False, True):
+                context_id = _ensure_context(http, _client, {}, force=force)
+                resp = http.get(f"{SERVER_URL}/v1/contexts/{context_id}/model")
+                if resp.status_code != 404:  # 404: il server è stato riavviato e non conosce il contesto
+                    break
+            resp.raise_for_status()
+            status = resp.json()
+    except httpx.HTTPError:
+        return {"state": "sconosciuto", "done": 0, "total": 0}
+    total = status["expected"]
+    done = total - len(status["missing"])
+    uploading = any(r["status"] in ("in coda", "in corso") and r["phase"] == "cifratura e invio del modello"
+                    for r in runs.values())
+    state = ("caricato" if status["complete"] else "caricamento" if uploading
+             else "da_caricare" if done == 0 else "incompleto")
+    return {"state": state, "done": done, "total": total}
+
+
 @app.get("/api/server")
 def server_view() -> dict:
-    """Stato del server e registro di ciò che ha ricevuto e inviato."""
+    """Stato del server, del modello cifrato che custodisce e registro di ciò che ha ricevuto e inviato."""
     try:
         with httpx.Client(timeout=3.0) as http:
             health = http.get(f"{SERVER_URL}/v1/health").json()
             log = http.get(f"{SERVER_URL}/v1/audit", params={"limit": 30}).json()
-        return {"reachable": True, "url": SERVER_URL, "health": health, "audit": log}
+        return {"reachable": True, "url": SERVER_URL, "health": health, "audit": log, "model": _model_status()}
     except httpx.HTTPError as exc:
-        return {"reachable": False, "url": SERVER_URL, "error": str(exc), "health": None, "audit": []}
+        return {"reachable": False, "url": SERVER_URL, "error": str(exc), "health": None, "audit": [], "model": None}
 
 
 @app.get("/api/results")
