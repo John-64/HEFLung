@@ -1,4 +1,4 @@
-"""Etichette in italiano delle variabili, usate dall'interfaccia. Le unità di misura restano quelle dello schema."""
+"""Etichette delle variabili, usate dall'interfaccia. Le unità di misura restano quelle dello schema."""
 
 LABELS: dict[str, dict[str, str]] = {
     "age": {"label": "Età", "short": "Età"},
