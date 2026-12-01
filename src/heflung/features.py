@@ -66,6 +66,26 @@ class FeatureSpace:
         row["cdyn"] = float(np.clip(row["vt_obs"] / max(row["pip"] - row["peep_prev"], 2.0), 5.0, 150.0))
         row["rr_eff"] = float(np.clip(row["minute_volume"] * 1000.0 / max(row["vt_obs"], 1.0), 4.0, 50.0))
 
+    def with_action(self, row: Mapping[str, float], action: Mapping[str, float]) -> Row:
+        """Riga di transizione: stato corrente con le impostazioni da applicare e l'intervallo fino al controllo."""
+        out: Row = dict(row)
+        for a in self.actions:
+            out[a] = float(action[a])
+        out["gap_h"] = float(action["gap_h"])
+        return out
+
+    def successor(self, row: Mapping[str, float], next_state: Sequence[float]) -> Row:
+        """Transizione successiva: lo stato corrente diventa precedente, quello dato (previsto o misurato) corrente."""
+        new: Row = dict(row)
+        new["hours_from_icu_admission"] = row["hours_from_icu_admission"] + row["gap_h"]
+        new["lag_gap_h"], new["has_lag"] = row["gap_h"], 1.0
+        for j, v in enumerate(self.state):
+            new[f"{v}_lag"], new[v] = row[v], float(next_state[j])
+        for a in self.actions:
+            new[f"{a}_prev"] = row[a]
+        self.update_derived(new)
+        return new
+
     def prepare_start(self, values: Mapping[str, float]) -> Row:
         """Costruisce la transizione iniziale a partire dai valori inseriti per il paziente.
 

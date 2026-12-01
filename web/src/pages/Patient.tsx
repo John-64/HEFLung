@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { DEFAULT_DISPLAY_NAME, useStore } from "../lib/store";
 import { PageHeader } from "../components/PageHeader";
 import { DemographicsForm, DerivedIndices, MeasuresGauges, VentilatorForm } from "../components/PatientParts";
+import { RealMeasurements } from "../components/RealMeasurements";
 import { Warnings } from "../components/Warnings";
 import { fmt, unit } from "../lib/format";
 
@@ -211,6 +212,15 @@ export function PatientPage() {
           <DerivedIndices />
         </section>
       </div>
+
+      <section className="card p-5" aria-labelledby="reale">
+        <CardHead id="reale" title="Nuovo controllo reale">
+          Inserire le misure rilevate dopo un intervallo con le impostazioni applicate. Sono confrontate con la previsione
+          del modello e si mostrano nei grafici della simulazione; con «Usa come stato attuale» diventano il nuovo punto
+          di partenza.
+        </CardHead>
+        <RealMeasurements />
+      </section>
 
       {startWarnings.length > 0 && <Warnings meta={meta} warnings={startWarnings} />}
     </div>

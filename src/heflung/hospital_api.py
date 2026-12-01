@@ -100,6 +100,17 @@ class PatientIn(BaseModel):
     values: dict[str, float]
 
 
+class ObservationIn(BaseModel):
+    """Controllo reale: impostazioni applicate dall'ultimo controllo, intervallo trascorso e stato misurato."""
+
+    start: dict[str, float]
+    peep: float
+    vt: float
+    rr_set: float
+    gap_h: float = Field(ge=MIN_GAP_H, le=MAX_GAP_H)
+    state: dict[str, float]
+
+
 def _build(body: SimulationIn) -> Simulation:
     try:
         start = space.prepare_start(body.start)
@@ -144,6 +155,33 @@ def prepare(body: PatientIn) -> dict:
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"row": row, "warnings": space.check_start(row)}
+
+
+@app.post("/api/patient/observe")
+def observe(body: ObservationIn) -> dict:
+    """Confronta una misura reale con la previsione del modello e costruisce il nuovo stato del paziente.
+    """
+    try:
+        missing = [v for v in space.state if v not in body.state]
+        if missing:
+            raise ValueError(f"Valori misurati mancanti per: {', '.join(missing)}")
+        start = space.prepare_start(body.start)
+        action = {"peep": body.peep, "vt": body.vt, "rr_set": body.rr_set, "gap_h": body.gap_h}
+        row = space.with_action(start, action)
+        _, _, s_pred = space.predict([row], plain)
+        measured = [float(body.state[v]) for v in space.state]
+        predicted = space.successor(row, s_pred[0])
+        new = space.successor(row, measured)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    cols = [*space.state, "cdyn", "rr_eff"]
+    warnings = [*space.check_start(new), *space.check_action(action, start["pbw_kg"], "impostazioni applicate")]
+    return {
+        "row": {c: new[c] for c in space.features},
+        "measured": {c: new[c] for c in cols},
+        "predicted": {c: predicted[c] for c in cols},
+        "warnings": warnings,
+    }
 
 
 # Simulazione cifrata
@@ -330,8 +368,8 @@ def encrypted_status(run_id: str) -> dict:
 def _model_status() -> dict:
     """Stato del modello cifrato sul server per la chiave dell'ospedale, mostrato nel pannello Stato.
 
-    Stati: ``attesa`` (chiave non ancora pronta), ``da_caricare``, ``caricamento`` (in corso ora),
-    ``incompleto`` (caricamento interrotto), ``caricato``, ``sconosciuto`` (server non interrogabile).
+    Stati: "attesa" (chiave non ancora pronta), "da_caricare", "caricamento" (in corso ora),
+    "incompleto" (caricamento interrotto), "caricato", "sconosciuto" (server non interrogabile).
     """
     if not (_client_ready.is_set() and _client is not None):
         return {"state": "attesa", "done": 0, "total": 0}

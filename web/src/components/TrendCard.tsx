@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Meta, SimRecord } from "../lib/api";
+import type { Observation } from "../lib/store";
 import { SERIES_HEX, SERIES_LETTERS, STEP_HOURS, fmt, label, unit } from "../lib/format";
 import { SERIES_DASH, SERIES_DASH_NAMES } from "../lib/chartStyle";
 
@@ -10,7 +11,7 @@ const TICK = "#8a928a";
 const GRID = "rgba(22,26,22,0.08)";
 const CARD_BG = "#eeeeed";
 
-type Props = { meta: Meta; records: SimRecord[]; scenarios: string[] };
+type Props = { meta: Meta; records: SimRecord[]; scenarios: string[]; observed?: Observation[] };
 
 function pivot(records: SimRecord[], scenarios: string[], key: string) {
   const byHour = new Map<number, Record<string, number>>();
@@ -18,6 +19,18 @@ function pivot(records: SimRecord[], scenarios: string[], key: string) {
     const h = Math.round(r.hours * 1000) / 1000;
     const row = byHour.get(h) ?? { hours: h };
     row[`s${scenarios.indexOf(r.scenario as string)}`] = r[key] as number;
+    byHour.set(h, row);
+  }
+  return [...byHour.values()].sort((a, b) => a.hours - b.hours);
+}
+
+// Punti reali: stesso asse delle ore, nella serie "real".
+function withObserved(data: Record<string, number>[], observed: Observation[], key: string) {
+  const byHour = new Map(data.map((d) => [d.hours, { ...d }]));
+  for (const o of observed) {
+    const h = Math.round(o.input.gap_h * 1000) / 1000;
+    const row = byHour.get(h) ?? { hours: h };
+    row.real = o.measured[key];
     byHour.set(h, row);
   }
   return [...byHour.values()].sort((a, b) => a.hours - b.hours);
@@ -86,12 +99,25 @@ function ChartTooltip({ active, payload, label: hours, col, meta, scenarios }: {
   active?: boolean; payload?: { dataKey: string; value: number; name: string }[]; label?: number;
   col: string; meta: Meta; scenarios: string[];
 }) {
-  const lines = (payload ?? []).filter((p) => p.dataKey.startsWith("s") && !p.name?.startsWith("area"));
+  const lines = (payload ?? []).filter((p) => (p.dataKey.startsWith("s") || p.dataKey === "real") && !p.name?.startsWith("area"));
   if (!active || !lines.length) return null;
   return (
     <div className="rounded-2xl bg-white/95 px-3.5 py-2.5 text-[13px] shadow-xl backdrop-blur">
       <p className="mb-1 text-ink-3">Ora {fmt(hours, "gap_h")}</p>
       {lines.map((p) => {
+        if (p.dataKey === "real") {
+          return (
+            <p key="real" className="flex items-center gap-2">
+              <span className="grid size-4 shrink-0 place-items-center" aria-hidden>
+                <span className="size-2.5 rotate-45 border-2 border-ink bg-white" />
+              </span>
+              <span className="text-ink-2">Misura reale</span>
+              <span className="num ml-auto pl-3 font-semibold text-ink">
+                {fmt(p.value, col)} <span className="font-normal text-ink-3">{unit(meta, col)}</span>
+              </span>
+            </p>
+          );
+        }
         const i = Number(p.dataKey.slice(1));
         return (
           <p key={p.dataKey} className="flex items-center gap-2">
@@ -130,10 +156,11 @@ function RangeLabel({ viewBox, text }: { viewBox?: { x: number; y: number; width
   );
 }
 
-function Chart({ meta, records, scenarios, col, height, step, maxHours }: Props & { col: string; height: number; step?: boolean; maxHours: number }) {
-  const data = useMemo(() => pivot(records, scenarios, col), [records, scenarios, col]);
+function Chart({ meta, records, scenarios, observed, col, height, step, maxHours }: Props & { col: string; height: number; step?: boolean; maxHours: number }) {
+  const real = useMemo(() => (step || !observed ? [] : observed.filter((o) => o.measured[col] !== undefined)), [observed, col, step]);
+  const data = useMemo(() => withObserved(pivot(records, scenarios, col), real, col), [records, scenarios, col, real]);
   const range = meta.variables[col]?.range;
-  const values = records.map((r) => r[col] as number);
+  const values = [...records.map((r) => r[col] as number), ...real.map((o) => o.measured[col])];
   const lo = Math.min(...values), hi = Math.max(...values);
   // Margine proporzionale all'escursione, con un minimo piccolo: le variazioni modeste restano visibili.
   const pad = Math.max((hi - lo) * 0.25, 0.1);
@@ -174,6 +201,15 @@ function Chart({ meta, records, scenarios, col, height, step, maxHours }: Props 
               dot={step ? false : { r: 4, strokeWidth: 2, stroke: CARD_BG, fill: SERIES_HEX[i], strokeDasharray: "0" }}
               activeDot={{ r: 6, strokeWidth: 2, stroke: CARD_BG, fill: SERIES_HEX[i] }} connectNulls isAnimationActive={false} />
           ))}
+          {real.length > 0 && (
+            <Line dataKey="real" name="Misura reale" stroke="none" connectNulls={false} isAnimationActive={false}
+              dot={(p: { cx?: number; cy?: number; index?: number; payload?: Record<string, number> }) =>
+                p.payload?.real === undefined || p.cx === undefined || p.cy === undefined ? <g key={p.index} /> : (
+                  <rect key={p.index} x={p.cx - 5} y={p.cy - 5} width={10} height={10} transform={`rotate(45 ${p.cx} ${p.cy})`}
+                    fill="#ffffff" stroke={INK} strokeWidth={2} />
+                )}
+              activeDot={false} />
+          )}
           {!step && start !== undefined && (
             <ReferenceDot x={0} y={start} r={0} ifOverflow="visible"
               shape={(p: { cx?: number; cy?: number }) => <StartMarker {...p} text={`Ora ${fmt(start, col)} ${unit(meta, col)}`} />} />
@@ -217,11 +253,11 @@ function Summary({ meta, records, scenarios, col }: Props & { col: string }) {
   );
 }
 
-export function TrendCard({ meta, records, scenarios, empty }: Props & { empty?: string }) {
+export function TrendCard({ meta, records, scenarios, observed, empty }: Props & { empty?: string }) {
   const vars = [...meta.state, "cdyn"];
   const [col, setCol] = useState(vars[0]);
   const [setting, setSetting] = useState(meta.actions[0]);
-  const maxHours = Math.max(...records.map((r) => r.hours), STEP_HOURS);
+  const maxHours = Math.max(...records.map((r) => r.hours), ...(observed ?? []).map((o) => o.input.gap_h), STEP_HOURS);
   return (
     <section className="card p-5" aria-labelledby="andamento">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -236,9 +272,15 @@ export function TrendCard({ meta, records, scenarios, empty }: Props & { empty?:
       ) : (
         <>
           <div className="mt-2">
-            <Chart meta={meta} records={records} scenarios={scenarios} col={col} height={300} maxHours={maxHours} />
+            <Chart meta={meta} records={records} scenarios={scenarios} observed={observed} col={col} height={300} maxHours={maxHours} />
           </div>
           <Summary meta={meta} records={records} scenarios={scenarios} col={col} />
+          {observed && observed.length > 0 && (
+            <p className="mt-2 flex items-center gap-2 text-[12.5px] text-ink-2">
+              <svg width="12" height="12" aria-hidden><rect x="2.5" y="2.5" width="7" height="7" transform="rotate(45 6 6)" fill="#fff" stroke={INK} strokeWidth="1.6" /></svg>
+              Misure reali inserite nella pagina Paziente, confrontabili con l'andamento previsto.
+            </p>
+          )}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <p className="text-[14px] font-semibold text-ink">
               Impostazione applicata <span className="font-normal text-ink-3">({unit(meta, setting)})</span>

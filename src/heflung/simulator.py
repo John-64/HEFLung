@@ -85,10 +85,7 @@ class Simulation:
             if step >= len(s.actions):
                 continue
             action = s.actions[step]
-            row = dict(self.current[s.name])
-            for a in self.space.actions:
-                row[a] = float(action[a])
-            row["gap_h"] = float(action["gap_h"])
+            row = self.space.with_action(self.current[s.name], action)
             active.append(s.name)
             rows.append(row)
         return Batch(step=step, scenarios=active, rows=rows)
@@ -98,14 +95,7 @@ class Simulation:
         sp = self.space
         new_records = []
         for name, row, s_next in zip(batch.scenarios, batch.rows, next_states):
-            new = dict(row)
-            new["hours_from_icu_admission"] = row["hours_from_icu_admission"] + row["gap_h"]
-            new["lag_gap_h"], new["has_lag"] = row["gap_h"], 1.0
-            for j, v in enumerate(sp.state):
-                new[f"{v}_lag"], new[v] = row[v], float(s_next[j])
-            for a in sp.actions:
-                new[f"{a}_prev"] = row[a]
-            sp.update_derived(new)
+            new = sp.successor(row, s_next)
             self.current[name] = new
             self.hours[name] += row["gap_h"]
             rec = self._record(name, batch.step + 1, new, {a: row[a] for a in sp.actions})

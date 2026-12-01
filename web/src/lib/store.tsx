@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, type EncryptedRun, type Meta, type RangeWarning, type Row, type ScenarioDef, type ServerView } from "./api";
-import { alignScenarios, defaultScenarios, heightFromPbw, HEIGHT_LIMITS, pbwFromHeight } from "./format";
+import { api, type EncryptedRun, type Meta, type ObservationIn, type ObservationOut, type RangeWarning, type Row, type ScenarioDef, type ServerView } from "./api";
+import { alignScenarios, defaultScenarios, newId, heightFromPbw, HEIGHT_LIMITS, pbwFromHeight } from "./format";
+
+/** Controllo reale confrontato con la previsione del modello a partire dallo stato `base`. */
+export type Observation = ObservationOut & { id: string; base: string; input: ObservationIn };
 
 type Store = {
   meta: Meta | null;
@@ -31,6 +34,12 @@ type Store = {
   /** Salva nel browser lo stato di partenza. */
   save: () => void;
   startEncrypted: () => Promise<void>;
+  /** Misure reali riferite allo stato attuale del paziente. */
+  observations: Observation[];
+  addObservation: (o: ObservationIn) => Promise<void>;
+  removeObservation: (id: string) => void;
+  /** Il controllo reale diventa lo stato attuale; il precedente diventa lo stato precedente. */
+  adoptObservation: (id: string) => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -216,6 +225,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setEdited(true);
   }, []);
 
+  const [allObservations, setAllObservations] = useState<Observation[]>([]);
+  const base = useMemo(() => JSON.stringify(values), [values]);
+  // Una misura vale solo per lo stato da cui è stata confrontata: se lo stato cambia non si mostra più.
+  const observations = useMemo(() => allObservations.filter((o) => o.base === base), [allObservations, base]);
+
+  const addObservation = useCallback(async (input: ObservationIn) => {
+    if (!values) return;
+    const r = await api.observe(values, input);
+    setAllObservations((l) => [...l, { ...r, id: newId(), base: JSON.stringify(values), input }]);
+  }, [values]);
+
+  const removeObservation = useCallback((id: string) => setAllObservations((l) => l.filter((o) => o.id !== id)), []);
+
+  const adoptObservation = useCallback((id: string) => {
+    const o = allObservations.find((x) => x.id === id);
+    if (!o) return;
+    setValues({ ...o.row });
+    setEdited(true);
+    setAllObservations([]);
+  }, [allObservations]);
+
   const stopPolling = () => {
     if (pollRef.current) window.clearInterval(pollRef.current);
     pollRef.current = null;
@@ -257,9 +287,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       meta, metaError, patientName, edited, values, prepared, startWarnings, scenarios, run, runError, runActive,
       stale, server, selectPatient, resetValues, setValue, setHeight, setScenarios, startEncrypted, dirty, savedAt, save, displayName, setDisplayName,
+      observations, addObservation, removeObservation, adoptObservation,
     }),
     [meta, metaError, patientName, edited, values, prepared, startWarnings, scenarios, run, runError, runActive, stale,
-      server, selectPatient, resetValues, setValue, setHeight, startEncrypted, dirty, savedAt, save, displayName, setDisplayName],
+      server, selectPatient, resetValues, setValue, setHeight, startEncrypted, dirty, savedAt, save, displayName, setDisplayName,
+      observations, addObservation, removeObservation, adoptObservation],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -131,6 +131,9 @@ export type ServerView = {
   audit: AuditEntry[];
 };
 
+export type ObservationIn = { peep: number; vt: number; rr_set: number; gap_h: number; state: Row };
+export type ObservationOut = { row: Row; measured: Row; predicted: Row; warnings: RangeWarning[] };
+
 export type Table = { columns: string[]; rows: string[][] };
 export type Results = { available: string[]; missing: string[]; folder: string } & Record<string, unknown>;
 
@@ -163,6 +166,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ values }),
     }),
+  observe: (start: Row, o: ObservationIn) =>
+    request<ObservationOut>("/api/patient/observe", { method: "POST", body: JSON.stringify({ start, ...o }) }),
   startEncrypted: (start: Row, scenarios: ScenarioDef[]) =>
     request<{ run_id: string }>("/api/encrypted-runs", { method: "POST", body: body(start, scenarios) }),
   encrypted: (id: string) => request<EncryptedRun>(`/api/encrypted-runs/${id}`),

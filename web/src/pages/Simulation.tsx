@@ -7,7 +7,7 @@ import { TrajectoryTable } from "../components/TrajectoryTable";
 import { Warnings } from "../components/Warnings";
 
 export function SimulationPage() {
-  const { meta, metaError, values, run, runActive, stale } = useStore();
+  const { meta, metaError, values, run, runActive, stale, observations } = useStore();
   if (metaError && !meta) return <BackendDown message={metaError} />;
   if (!meta || !values) return <p className="p-6 text-ink-2">Caricamento degli artefatti…</p>;
 
@@ -39,6 +39,7 @@ export function SimulationPage() {
             meta={meta}
             records={hasData ? run.records : []}
             scenarios={hasData ? run.scenarios : []}
+            observed={hasData && !stale ? observations : undefined}
             empty={hasData ? undefined : runActive
               ? "Il primo intervallo è in calcolo sul server: le traiettorie compaiono qui man mano che arrivano."
               : "Avviare il calcolo cifrato per vedere come evolve il paziente con ciascuna strategia."}

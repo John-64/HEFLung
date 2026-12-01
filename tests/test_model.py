@@ -1,6 +1,7 @@
 """Forward in chiaro, standardizzazione e passo di simulazione."""
 
 import numpy as np
+import pytest
 
 from heflung.simulator import Scenario, Simulation
 
@@ -69,3 +70,20 @@ def test_gap_fuori_intervallo(artifacts, space):
     with pytest.raises(ValueError, match="Δt"):
         Simulation(space, start, [Scenario("A", [{"peep": 5, "vt": 400, "rr_set": 16, "gap_h": 8}])])
 
+
+
+def test_misura_reale_aggiorna_lo_stato(artifacts, space, model):
+    start = space.prepare_start(next(iter(artifacts.demo_patients.values())))
+    action = {"peep": start["peep_prev"], "vt": start["vt_prev"], "rr_set": start["rr_set_prev"], "gap_h": 4.0}
+    row = space.with_action(start, action)
+    measured = [row[v] + 1.0 for v in space.state]
+    new = space.successor(row, measured)
+    for v in space.state:
+        assert new[v] == row[v] + 1.0
+        assert new[f"{v}_lag"] == start[v]
+    assert new["has_lag"] == 1.0 and new["lag_gap_h"] == 4.0
+    assert new["hours_from_icu_admission"] == start["hours_from_icu_admission"] + 4.0
+    # Con lo stato previsto si ottiene la stessa transizione della simulazione.
+    _, _, s_pred = space.predict([row], model)
+    pred = space.successor(row, s_pred[0])
+    assert all(pred[v] == pytest.approx(s_pred[0][j]) for j, v in enumerate(space.state))
