@@ -1,5 +1,5 @@
-# HEFLung: A Privacy-Preserving Digital Twin via Homomorphic Encryption & Federated Learning
-HEFLung is the demonstration platform of the MSc thesis *Homomorphic Encryption & Medical Digital Twin*. The Digital Twin predicts how the respiratory state of a mechanically ventilated patient evolves when the ventilator settings change.
+# # HEFLung: Homomorphic Encryption-Based Federated Learning for a Medical Digital Twin
+HEFLung is the demonstration platform of the MSc thesis *Homomorphic Encryption-Based Federated Learning: Design and Evaluation of a Medical Digital Twin*. The Digital Twin predicts how the respiratory state of a mechanically ventilated patient evolves when the ventilator settings change.
 
 <p align="center"> <img src="web/public/favicon.svg" alt="HEFLung logo" width="110"> </p>
 
